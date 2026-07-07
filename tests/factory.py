@@ -1243,3 +1243,9 @@ class StrokeTransformTestCase(unittest.TestCase):
 		self.assertEqual(transformedStroke.getStatePane(), expectedPane)
 		self.assertEqual(transformedStroke.getStartPoint(),
 				fromPane.transformRelativePointByTargetPane((20, 123), toPane))
+
+	def test_generateStrokePathBySpec_rejects_invalid_control_point_group(self):
+		# 每組控制點只能有 1 點（直線）或 2 點（二次曲線）
+		spec = StrokeSpec("測試", splinePointsList=[[(10, 10), (20, 20), (30, 30)]])
+		with self.assertRaises(AssertionError):
+			self.strokeFactory.generateStrokePathBySpec(spec)
