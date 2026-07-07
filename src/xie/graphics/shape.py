@@ -13,7 +13,7 @@ class Pane:
 		self.bottom=bottom
 
 	def __str__(self):
-		return "%s"%(self.left, self.top, self.right, self.bottom)
+		return "(%s, %s, %s, %s)"%(self.left, self.top, self.right, self.bottom)
 
 	def __eq__(self, other):
 		return isinstance(other, Pane) and all(numpy.isclose(self.boundary, other.boundary))

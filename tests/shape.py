@@ -64,6 +64,9 @@ class PaneTestCase(unittest.TestCase):
 		self.assertEqual(self.pane_1.rightBottom, (101, 50))
 		self.assertEqual(self.pane_1.boundary, (38, 32, 101, 50))
 
+	def testPaneStr(self):
+		self.assertEqual(str(self.pane_1), "(38, 32, 101, 50)")
+
 	def testPaneClone(self):
 		clonedPane=self.pane_1.clone()
 		self.assertEqual(clonedPane, self.pane_1)
