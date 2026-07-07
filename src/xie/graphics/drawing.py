@@ -42,11 +42,11 @@ class DrawingSystem():
 
 	def translate(self, x, y):
 		matrix = numpy.array([
-				[0, 0, x],
-				[0, 0, y],
-				[0, 0, 0],
+				[1, 0, x],
+				[0, 1, y],
+				[0, 0, 1],
 			])
-		self.matrix = self.matrix+matrix
+		self.matrix = matrix.dot(self.matrix)
 
 	def scale(self, sx, sy):
 		matrix = numpy.array([
