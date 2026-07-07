@@ -117,3 +117,8 @@ class RectangleTestCase(unittest.TestCase):
 		ds.draw(Rectangle(0, 0, 50, 40))
 		self.assertEqual("0.0.0,1.50.0,1.50.40,1.0.40,1.0.0", controller.getStrokeExpression())
 
+
+class ShapeTestCase(unittest.TestCase):
+	def test_draw_is_noop(self):
+		from xie.graphics.shape import Shape
+		self.assertIsNone(Shape().draw(None))

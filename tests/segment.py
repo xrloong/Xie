@@ -91,3 +91,29 @@ class SegmentTestCase(unittest.TestCase):
 		self.assertEqual(self.qcurve_4.computeBoundary(), (-73, -17, 0, 32))
 		self.assertEqual(self.qcurve_5.computeBoundary(), (-30, -36, 0, 5))
 
+
+	def testStrRepr(self):
+		self.assertEqual(str(self.beeline_1), "Beeline((9, 118))")
+		self.assertEqual(repr(self.beeline_1), "BeelineSegment((9, 118))")
+
+		self.assertEqual(str(self.qcurve_1), "QCurve((33, 21), (57, 97))")
+		self.assertEqual(repr(self.qcurve_1), "QCurveSegment((33, 21), (57, 97))")
+
+	def testBaseSegmentDefaults(self):
+		from xie.graphics.segment import Segment
+		from xie.graphics.segment import BaseBeelineSegment
+		from xie.graphics.segment import BaseQCurveSegment
+
+		segment=Segment()
+		self.assertIsNone(segment.draw(None))
+		self.assertEqual(segment.computeBoundary(), (0, 0, 0, 0))
+
+		self.assertEqual(BaseBeelineSegment().getEndPoint(), (0, 0))
+		self.assertEqual(BaseQCurveSegment().getControlPoint(), (0, 0))
+		self.assertEqual(BaseQCurveSegment().getEndPoint(), (0, 0))
+
+	def testDirectionalSegments(self):
+		self.assertEqual(self.segmentFactory.generateSegment_右下(3, 4), BeelineSegment((3, 4)))
+		self.assertEqual(self.segmentFactory.generateSegment_右上(3, 4), BeelineSegment((3, -4)))
+		self.assertEqual(self.segmentFactory.generateSegment_左下(3, 4), BeelineSegment((-3, 4)))
+		self.assertEqual(self.segmentFactory.generateSegment_左上(3, 4), BeelineSegment((-3, -4)))

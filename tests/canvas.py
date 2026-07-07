@@ -211,3 +211,16 @@ class TrueTypeGlyphCanvasControllerTestCase(unittest.TestCase):
 			("moveTo", (124, 229)),
 			("lineTo", (124, 18)),
 		], self.glyph.pen.records)
+
+class CanvasControllerHooksTestCase(unittest.TestCase):
+	def test_base_methods_are_noops(self):
+		canvasController = CanvasController()
+
+		self.assertIsNone(canvasController.clear())
+		self.assertIsNone(canvasController.moveTo((0, 0)))
+		self.assertIsNone(canvasController.lineTo((1, 1)))
+		self.assertIsNone(canvasController.qCurveTo((1, 1), (2, 2)))
+		self.assertIsNone(canvasController.onPreDrawCharacter(None))
+		self.assertIsNone(canvasController.onPostDrawCharacter(None))
+		self.assertIsNone(canvasController.onPreDrawStroke(None))
+		self.assertIsNone(canvasController.onPostDrawStroke(None))
