@@ -62,6 +62,40 @@ class TextUtilsTestCase(unittest.TestCase):
 		self.assertFalse(self.codec.isControlPoint("1.37.59"))
 		self.assertTrue(self.codec.isControlPoint("2.37.59"))
 
+	def test_encodePoint_rounding(self):
+		self.assertEqual("0.10.11", self.codec.encodeStartPoint((10.4, 10.6)))
+		self.assertEqual("1.10.11", self.codec.encodeEndPoint((10.4, 10.6)))
+		self.assertEqual("2.10.11", self.codec.encodeControlPoint((10.4, 10.6)))
+
+	def test_encodeStrokeExpression(self):
+		self.assertEqual("", self.codec.encodeStrokeExpression([]))
+		self.assertEqual("0.20.123", self.codec.encodeStrokeExpression(["0.20.123"]))
+		self.assertEqual("0.20.123,2.77.169,1.243.98",
+			self.codec.encodeStrokeExpression(["0.20.123", "2.77.169", "1.243.98"]))
+
+	def test_encodeCharacterExpression(self):
+		self.assertEqual("", self.codec.encodeCharacterExpression([]))
+		self.assertEqual("0.20.123,1.242.123", self.codec.encodeCharacterExpression(["0.20.123,1.242.123"]))
+		self.assertEqual("0.20.123,1.242.123/0.124.27,1.124.238",
+			self.codec.encodeCharacterExpression(["0.20.123,1.242.123", "0.124.27,1.124.238"]))
+
+	def test_decodeStrokeExpression(self):
+		self.assertEqual(["0.20.123", "2.77.169", "1.243.98"],
+			self.codec.decodeStrokeExpression("0.20.123,2.77.169,1.243.98"))
+
+	def test_decodeCharacterExpression(self):
+		self.assertEqual(["0.20.123,1.242.123", "0.124.27,1.124.238"],
+			self.codec.decodeCharacterExpression("0.20.123,1.242.123/0.124.27,1.124.238"))
+
+	def test_roundTrip(self):
+		characterExpression="0.20.123,1.242.123/0.124.27,2.124.100,1.124.238"
+		strokeExpressionList=self.codec.decodeCharacterExpression(characterExpression)
+		pointExpressionList=[self.codec.decodeStrokeExpression(s) for s in strokeExpressionList]
+
+		encoded=self.codec.encodeCharacterExpression(
+			[self.codec.encodeStrokeExpression(points) for points in pointExpressionList])
+		self.assertEqual(characterExpression, encoded)
+
 	def test_decodePointExpression(self):
 		self.assertEqual((37, 59), self.codec.decodePointExpression("0.37.59"))
 		self.assertEqual((37, 59), self.codec.decodePointExpression("1.37.59"))
