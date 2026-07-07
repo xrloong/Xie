@@ -8,20 +8,23 @@
 
 ## 常用指令
 
-本套件採用 src layout，因此必須先安裝（editable 模式）測試才能匯入 `xie`。在沒有現成 venv 的情況下，最簡單的執行方式：
+本套件採用 src layout，因此必須先安裝（editable 模式）測試才能匯入 `xie`。使用 uv 管理依賴，執行方式：
 
 ```sh
+# 同步依賴（含 dev 群組）並安裝 editable 套件
+uv sync --group dev
+
 # 執行所有測試（93 個測試，unittest 風格，透過 pytest 執行）
-uv run --with pytest --with numpy --with-editable . pytest tests/
+uv run --group dev pytest tests/
 
 # 執行單一測試檔 / 單一測試
-uv run --with pytest --with numpy --with-editable . pytest tests/factory.py
-uv run --with pytest --with numpy --with-editable . pytest tests/factory.py -k testName
+uv run --group dev pytest tests/factory.py
+uv run --group dev pytest tests/factory.py -k testName
 ```
 
 若已有裝好 pytest/numpy 且以 editable 模式安裝本套件的 venv，直接執行 `pytest tests/` 即可。注意 `pytest.ini` 設定了 `python_files = *.py` —— `tests/` 下的測試檔沒有 `test_` 前綴（例如 `tests/factory.py`、`tests/shape.py`）。
 
-套件的 metadata 位於 `setup.cfg`（setuptools）；`pyproject.toml` 只宣告 build backend。
+套件的 metadata 與依賴全部在 `pyproject.toml`（setuptools backend）；`uv.lock` 鎖定所有相依版本。
 
 ## 架構
 
