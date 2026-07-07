@@ -9,10 +9,12 @@ from xie.graphics.stroke import Stroke
 from xie.graphics.stroke import StrokePosition
 from xie.graphics.factory import StrokeSpec
 from xie.graphics.factory import StrokeFactory
+from xie.graphics.factory import ComponentFactory
 
 from xie.graphics.shape import Pane
 
 from xie.graphics.canvas import EncodedTextCanvasController
+from xie.graphics.canvas import BaseTextCanvasController
 from xie.graphics.drawing import DrawingSystem
 
 class SegmentFactoryTestCase(unittest.TestCase):
@@ -1073,3 +1075,171 @@ class StrokeFactoryTestCase(unittest.TestCase):
 		self.assertEqual("0.0.0,1.4.0,2.4.71,1.53.124",
 				self._getDrawResultForStrokePath(self.strokePath_橫捺_4))
 
+
+class StrokeSpecTestCase(unittest.TestCase):
+	def setUp(self):
+		pass
+
+	def tearDown(self):
+		pass
+
+	def test_spec_by_parameters(self):
+		spec = StrokeSpec("橫", [222])
+		self.assertFalse(spec.isBySegments())
+		self.assertFalse(spec.isByControlPoints())
+
+	def test_spec_by_segments(self):
+		segmentFactory = SegmentFactory()
+		segments = segmentFactory.generateSegments_橫(222)
+
+		spec = StrokeSpec("橫", segments=segments)
+		self.assertTrue(spec.isBySegments())
+		self.assertFalse(spec.isByControlPoints())
+
+	def test_spec_by_control_points(self):
+		spec = StrokeSpec("測試", splinePointsList=[[(100, 0)], [(150, 50), (150, 150)]])
+		self.assertFalse(spec.isBySegments())
+		self.assertTrue(spec.isByControlPoints())
+
+		# 絕對座標保留原樣，相對座標以各組前一個終點為原點
+		self.assertEqual(spec.absoluteControlPointsList, [[(100, 0)], [(150, 50), (150, 150)]])
+		self.assertEqual(spec.relativeControlPointsList, [[(100, 0)], [(50, 50), (50, 150)]])
+
+class StrokeFactoryBySpecTestCase(unittest.TestCase):
+	def setUp(self):
+		self.strokeFactory = StrokeFactory()
+		self.segmentFactory = SegmentFactory()
+
+	def tearDown(self):
+		pass
+
+	def _getDrawResultForStroke(self, stroke):
+		canvasController = EncodedTextCanvasController()
+		ds = DrawingSystem(canvasController)
+		ds.draw(stroke)
+		return canvasController.getStrokeExpression()
+
+	def test_generateStrokePathBySpec_by_control_points(self):
+		spec = StrokeSpec("測試", splinePointsList=[[(100, 0)], [(150, 50), (150, 150)]])
+		strokePath = self.strokeFactory.generateStrokePathBySpec(spec)
+
+		expectedPath = StrokePath([
+			self.segmentFactory.generateSegment_Beeline((100, 0)),
+			self.segmentFactory.generateSegment_QCurve((50, 50), (50, 150)),
+		])
+		self.assertEqual(strokePath, expectedPath)
+		self.assertEqual(strokePath.computeBoundary(), (0, 0, 150, 150))
+
+	def test_generateStrokePathBySpec_by_segments(self):
+		segments = self.segmentFactory.generateSegments_橫(222)
+		spec = StrokeSpec("橫", segments=segments)
+
+		strokePath = self.strokeFactory.generateStrokePathBySpec(spec)
+		self.assertEqual(strokePath, StrokePath(segments))
+
+	def test_generateStrokeBySpec_control_points_with_startPoint(self):
+		spec = StrokeSpec("測試", splinePointsList=[[(100, 0)], [(150, 50), (150, 150)]])
+		stroke = self.strokeFactory.generateStrokeBySpec(spec, startPoint=(10, 20))
+
+		self.assertEqual(stroke.getTypeName(), "測試")
+		self.assertEqual(stroke.getName(), "測試")
+		self.assertEqual(stroke.getStatePane(), Pane(10, 20, 160, 170))
+		self.assertEqual(stroke.getStartPoint(), (10.0, 20.0))
+		self.assertEqual("0.10.20,1.110.20,2.160.70,1.160.170",
+				self._getDrawResultForStroke(stroke))
+
+	def test_generateStrokeBySpec_control_points_with_strokeBoundPane(self):
+		spec = StrokeSpec("測試", splinePointsList=[[(100, 0)], [(150, 50), (150, 150)]])
+		stroke = self.strokeFactory.generateStrokeBySpec(spec, strokeBoundPane=Pane(10, 20, 160, 170))
+
+		self.assertEqual(stroke.getStatePane(), Pane(10, 20, 160, 170))
+		self.assertEqual(stroke.getStartPoint(), (10.0, 20.0))
+		self.assertEqual("0.10.20,1.110.20,2.160.70,1.160.170",
+				self._getDrawResultForStroke(stroke))
+
+	def test_generateStrokeBySpec_parameters_with_strokeBoundPane(self):
+		spec = StrokeSpec("橫", [222])
+		stroke = self.strokeFactory.generateStrokeBySpec(spec, strokeBoundPane=Pane(20, 123, 242, 123))
+
+		self.assertEqual(stroke.getStatePane(), Pane(20, 123, 242, 123))
+		self.assertEqual(stroke.getStartPoint(), (20.0, 123.0))
+		self.assertEqual("0.20.123,1.242.123", self._getDrawResultForStroke(stroke))
+
+class ComponentFactoryTestCase(unittest.TestCase):
+	def setUp(self):
+		self.strokeFactory = StrokeFactory()
+		self.componentFactory = ComponentFactory()
+
+		# 十
+		self.stroke_橫 = self.generateStroke("橫", [222], startPoint=(20, 123))
+		self.stroke_豎 = self.generateStroke("豎", [211], startPoint=(124, 27))
+
+	def tearDown(self):
+		pass
+
+	def generateStroke(self, name, params, startPoint):
+		strokeSpec = StrokeSpec(name, params)
+		return self.strokeFactory.generateStrokeBySpec(strokeSpec, startPoint=startPoint)
+
+	def _getDrawResultForComponent(self, component):
+		canvasController = BaseTextCanvasController()
+		ds = DrawingSystem(canvasController)
+		ds.draw(component)
+		return canvasController.getCharacterExpression()
+
+	def test_generateComponentByStrokes(self):
+		component = self.componentFactory.generateComponentByStrokes([self.stroke_橫, self.stroke_豎])
+
+		self.assertEqual(component.getCount(), 2)
+		self.assertEqual(component.getStatePane(), Pane(20, 27, 242, 238))
+		self.assertEqual("0.20.123,1.242.123/0.124.27,1.124.238",
+				self._getDrawResultForComponent(component))
+
+	def test_generateComponentByComponentPane(self):
+		component = self.componentFactory.generateComponentByStrokes([self.stroke_橫, self.stroke_豎])
+		transformedComponent = self.componentFactory.generateComponentByComponentPane(
+				component, Pane(0, 0, 128, 128))
+
+		self.assertEqual(transformedComponent.getCount(), 2)
+		self.assertEqual(transformedComponent.getStatePane(), Pane(0, 0, 128, 128))
+		self.assertEqual("0.0.58,1.128.58/0.60.0,1.60.128",
+				self._getDrawResultForComponent(transformedComponent))
+
+	def test_generateComponentByComponentPanePairs(self):
+		component_橫 = self.componentFactory.generateComponentByStrokes(
+				[self.generateStroke("橫", [200], startPoint=(28, 128))])
+		component_豎 = self.componentFactory.generateComponentByStrokes(
+				[self.generateStroke("豎", [200], startPoint=(128, 28))])
+
+		mergedComponent = self.componentFactory.generateComponentByComponentPanePairs([
+			(component_橫, Pane(0, 0, 256, 128)),
+			(component_豎, Pane(0, 128, 256, 256)),
+		])
+
+		self.assertEqual(mergedComponent.getCount(), 2)
+		self.assertEqual(mergedComponent.getStatePane(), Pane(0, 64, 256, 256))
+		self.assertEqual("0.0.64,1.256.64/0.128.128,1.128.256",
+				self._getDrawResultForComponent(mergedComponent))
+
+class StrokeTransformTestCase(unittest.TestCase):
+	def setUp(self):
+		self.strokeFactory = StrokeFactory()
+
+	def tearDown(self):
+		pass
+
+	def test_transform(self):
+		strokeSpec = StrokeSpec("橫", [222])
+		stroke = self.strokeFactory.generateStrokeBySpec(strokeSpec, startPoint=(20, 123))
+
+		fromPane = Pane(20, 27, 242, 238)
+		toPane = Pane(0, 0, 128, 128)
+		transformedStroke = stroke.transform(fromPane, toPane)
+
+		self.assertEqual(transformedStroke.getTypeName(), "橫")
+		self.assertIs(transformedStroke.getStrokePath(), stroke.getStrokePath())
+
+		expectedPane = fromPane.transformRelativePaneByTargetPane(stroke.getStatePane(), toPane)
+		self.assertEqual(transformedStroke.getStatePane(), expectedPane)
+		self.assertEqual(transformedStroke.getStartPoint(),
+				fromPane.transformRelativePointByTargetPane((20, 123), toPane))
