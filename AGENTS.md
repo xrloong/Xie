@@ -1,6 +1,4 @@
-# CLAUDE.md
-
-本檔案提供給 Claude Code（claude.ai/code）在此程式庫中工作時的指引。
+# AGENTS.md
 
 ## 概觀
 
